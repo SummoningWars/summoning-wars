@@ -359,7 +359,7 @@ void GraphicManager::addSceneNodeToStaticGeometry(Ogre::SceneNode* node)
 	// loop over all sub-entities
 	for (Ogre::SceneNode::ObjectIterator it = node->getAttachedObjectIterator(); it.hasMoreElements() ; it.moveNext ())
 	{
-		Ogre::Entity* ent = dynamic_cast<Ogre::Entity*>(it.peekNextValue());
+		Ogre::Entity* ent = dynamic_cast<Ogre::Entity*>(it.peekNext());
 		if (ent)
 		{
 			DEBUGX("adding entity %p at %f %f %f",ent, pos[0], pos[1], pos[2]);
@@ -370,7 +370,7 @@ void GraphicManager::addSceneNodeToStaticGeometry(Ogre::SceneNode* node)
 	//loop over all subtrees
 	for (Ogre::SceneNode::ChildNodeIterator it =node->getChildIterator();  it.hasMoreElements() ; it.moveNext ())
 	{
-		Ogre::SceneNode* snode = dynamic_cast<Ogre::SceneNode*>(it.peekNextValue());
+		Ogre::SceneNode* snode = dynamic_cast<Ogre::SceneNode*>(it.peekNext());
 		addSceneNodeToStaticGeometry(snode);
 	}
 }

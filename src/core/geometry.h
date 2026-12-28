@@ -16,8 +16,10 @@
 #ifndef __SUMWARS_CORE_GEOMETRY_H__
 #define __SUMWARS_CORE_GEOMETRY_H__
 
-#ifndef PI
-#define PI 3.14159
+// A PI macro would break Ogre::Math::PI in Ogre headers included later.
+#ifndef SUMWARS_PI_DEFINED
+#define SUMWARS_PI_DEFINED
+static const double PI = 3.14159;
 #endif
 
 #include <math.h>
