@@ -269,7 +269,7 @@ IF(UNIX AND NOT APPLE)
   INCLUDE_DIRECTORIES(${X11_Xrandr_INCLUDE_PATH})
 ENDIF()
 
-FILE(READ ${CMAKE_CURRENT_SOURCE_DIR}/AUTHORS SUMWARS_AUTHORS_CONTENT)
+FILE(READ ${CMAKE_CURRENT_SOURCE_DIR}/AUTHORS.md SUMWARS_AUTHORS_CONTENT)
 STRING(REPLACE \n \\n SUMWARS_AUTHORS_CONTENT "${SUMWARS_AUTHORS_CONTENT}")
 
 CONFIGURE_FILE("src/config.h.in" "src/config.h")
@@ -638,31 +638,20 @@ install(TARGETS sumwars
 
 # freedesktop.org icons and desktop files
 # TODO: How do we do this on Windows? Installing start menu items.
-#if (UNIX)
-#  install(FILES "packaging/sumwars.desktop"
-#    DESTINATION "share/applications")
-#
-#  install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/share/icon/SumWarsIcon_16x16.png"
-#    DESTINATION "share/icons/hicolor/16x16/"
-#    RENAME "sumwars.png")
-#  install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/share/icon/SumWarsIcon_24x24.png"
-#    DESTINATION "share/icons/hicolor/24x24/"
-#    RENAME "sumwars.png")
-#  install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/share/icon/SumWarsIcon_32x32.png"
-#    DESTINATION "share/icons/hicolor/32x32/"
-#    RENAME "sumwars.png")
-#  install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/share/icon/SumWarsIcon_48x48.png"
-#    DESTINATION "share/icons/hicolor/48x48/"
-#    RENAME "sumwars.png")
-#  install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/share/icon/SumWarsIcon_64x64.png"
-#    DESTINATION "share/icons/hicolor/64x64/"
-#    RENAME "sumwars.png")
-#  install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/share/icon/SumWarsIcon_128x128.png"
-#    DESTINATION "share/icons/hicolor/128x128/"
-#    RENAME "sumwars.png")
-#endif()
+IF (UNIX)
+  install(FILES "packaging/flatpak/org.sumwars.SummoningWars.desktop"
+    DESTINATION "share/applications")
+  install(FILES "packaging/flatpak/org.sumwars.SummoningWars.metainfo.xml"
+    DESTINATION "share/metainfo")
 
-install(FILES "AUTHORS" "COPYING" "README" # we intentionally avoid installing "INSTALL" here
+  FOREACH(ICON_SIZE 16 24 32 48 64 128)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/share/icon/SumWarsIcon_${ICON_SIZE}x${ICON_SIZE}.png"
+      DESTINATION "share/icons/hicolor/${ICON_SIZE}x${ICON_SIZE}/apps"
+      RENAME "org.sumwars.SummoningWars.png")
+  ENDFOREACH()
+ENDIF()
+
+install(FILES "AUTHORS.md" "LICENSE" "README.md" # we intentionally avoid installing "INSTALL" here
   DESTINATION "${SUMWARS_DOC_DIR}")
 
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/share/data"
@@ -714,8 +703,8 @@ endif()
 SET(CPACK_PACKAGE_NAME "sumwars")
 SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Summoning Wars Role-Playing Game")
 SET(CPACK_PACKAGE_VENDOR "Sumwars team")
-SET(CPACK_PACKAGE_DESCRIPTION_FILE "${CMAKE_CURRENT_SOURCE_DIR}/README")
-SET(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/COPYING")
+SET(CPACK_PACKAGE_DESCRIPTION_FILE "${CMAKE_CURRENT_SOURCE_DIR}/README.md")
+SET(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
 SET(CPACK_PACKAGE_VERSION_MAJOR "${SUMWARS_VERSION_MAJOR}")
 SET(CPACK_PACKAGE_VERSION_MINOR "${SUMWARS_VERSION_MINOR}")
 SET(CPACK_PACKAGE_VERSION_PATCH "${SUMWARS_VERSION_PATCH}")
