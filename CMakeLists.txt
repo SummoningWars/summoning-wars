@@ -11,7 +11,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-cmake_minimum_required(VERSION 2.6)
+cmake_minimum_required(VERSION 3.5)
 project(sumwars)
 
 MESSAGE(STATUS "")
@@ -38,7 +38,7 @@ OPTION(SUMWARS_USE_BREAKPAD "Use Google Breakpad for error reporting" OFF)
 
 SET(SUMWARS_VERSION_MAJOR "0")
 SET(SUMWARS_VERSION_MINOR "5")
-SET(SUMWARS_VERSION_PATCH "8")
+SET(SUMWARS_VERSION_PATCH "9")
 SET(SUMWARS_SHORT_VERSION "${SUMWARS_VERSION_MAJOR}.${SUMWARS_VERSION_MINOR}.${SUMWARS_VERSION_PATCH}")
 SET(SUMWARS_VERSION "${SUMWARS_SHORT_VERSION}")
 CONFIGURE_FILE("src/version.h.in" "src/version.h")
@@ -185,7 +185,7 @@ if(WIN32)
 endif(WIN32)
 #set(Boost_DEBUG 1) #uncomment this if you have problems finding boost!
 
-find_package(Boost COMPONENTS filesystem system date_time chrono thread REQUIRED)
+find_package(Boost COMPONENTS filesystem date_time chrono thread REQUIRED)
 
 IF(SUMWARS_NO_TINYXML)
   FIND_PACKAGE(TinyXML REQUIRED)
@@ -269,7 +269,21 @@ IF(UNIX AND NOT APPLE)
   INCLUDE_DIRECTORIES(${X11_Xrandr_INCLUDE_PATH})
 ENDIF()
 
-FILE(READ ${CMAKE_CURRENT_SOURCE_DIR}/AUTHORS.md SUMWARS_AUTHORS_CONTENT)
+# The credits window reads the authors as an Ogre config file, in the format
+# of the old AUTHORS file: "[X Section]" headers, sorted by the letter X, which
+# is not shown, and "=Name" entries. Convert AUTHORS.md to it.
+FILE(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/AUTHORS.md SUMWARS_AUTHORS_LINES ENCODING UTF-8)
+SET(SUMWARS_AUTHORS_CONTENT "")
+SET(SUMWARS_AUTHORS_SECTION 0)
+FOREACH(SUMWARS_AUTHORS_LINE IN LISTS SUMWARS_AUTHORS_LINES)
+  IF(SUMWARS_AUTHORS_LINE MATCHES "^#+[ \t]*(.+)$")
+    STRING(SUBSTRING "ABCDEFGHIJKLMNOPQRSTUVWXYZ" ${SUMWARS_AUTHORS_SECTION} 1 SUMWARS_AUTHORS_LETTER)
+    MATH(EXPR SUMWARS_AUTHORS_SECTION "${SUMWARS_AUTHORS_SECTION} + 1")
+    STRING(APPEND SUMWARS_AUTHORS_CONTENT "[${SUMWARS_AUTHORS_LETTER} ${CMAKE_MATCH_1}]\n")
+  ELSEIF(SUMWARS_AUTHORS_LINE MATCHES "^[*-][ \t]+(.+)$")
+    STRING(APPEND SUMWARS_AUTHORS_CONTENT "=${CMAKE_MATCH_1}\n")
+  ENDIF()
+ENDFOREACH()
 STRING(REPLACE \n \\n SUMWARS_AUTHORS_CONTENT "${SUMWARS_AUTHORS_CONTENT}")
 
 CONFIGURE_FILE("src/config.h.in" "src/config.h")
