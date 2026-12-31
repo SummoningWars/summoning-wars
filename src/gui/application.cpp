@@ -42,6 +42,9 @@
 
 
 #include "OgreConfigFile.h"
+#include "OgreBitesConfigDialog.h"
+#include "OgreScriptCompiler.h"
+#include "OgreTechnique.h"
 #include <OgreParticleSystemManager.h>
 
 #if OGRE_PLATFORM == OGRE_PLATFORM_WIN32
@@ -102,6 +105,32 @@ public:
 	void resourceGroupLoadEnded (const Ogre::String& groupName) {}
 };
 
+/**
+	Ogre 1.12 is built with OGRE_RESOURCEMANAGER_STRICT, so resource groups no longer
+	share a global pool. Particle templates look up their materials in their own group,
+	so templates in the "Particles" group would get empty materials instead of the ones
+	in "General". Create the templates in "General", where the materials are.
+*/
+class SWParticleTemplateGroupListener : public Ogre::ScriptCompilerListener
+{
+public:
+	bool handleEvent (Ogre::ScriptCompiler* compiler, Ogre::ScriptCompilerEvent* evt, void* retval)
+	{
+		if (evt->mType != Ogre::CreateParticleSystemScriptCompilerEvent::eventType)
+		{
+			return false;
+		}
+		Ogre::CreateParticleSystemScriptCompilerEvent* particleEvt =
+			static_cast<Ogre::CreateParticleSystemScriptCompilerEvent*> (evt);
+		*static_cast<Ogre::ParticleSystem**> (retval) =
+			Ogre::ParticleSystemManager::getSingleton ().createTemplate (particleEvt->mName,
+				Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+		return true;
+	}
+};
+
+static SWParticleTemplateGroupListener s_particleTemplateGroupListener;
+
 
 #if OGRE_PLATFORM == OGRE_PLATFORM_WIN32
 namespace
@@ -137,6 +166,28 @@ namespace
 			ShowCursor (true);
 			window->resize (width, height);
 		}
+	}
+}
+#endif
+
+
+#if OGRE_PLATFORM == OGRE_PLATFORM_LINUX
+namespace
+{
+	/**
+	 * \brief Resizes a top-level render window.
+	 *
+	 * In Ogre 1.12, GLXWindow::resize only resizes child windows: for a top-level window it
+	 * expects that the window system has already resized it. Resize the X11 window, as Ogre 1.9 did.
+	 */
+	void resizeRenderWindow (Ogre::RenderWindow* window, unsigned int width, unsigned int height)
+	{
+		void* xDisplay = 0;
+		unsigned long xWindow = 0;
+		window->getCustomAttribute ("XDISPLAY", &xDisplay);
+		window->getCustomAttribute ("WINDOW", &xWindow);
+		SumwarsHelper::resizeWindow (xDisplay, xWindow, width, height);
+		window->resize (width, height);
 	}
 }
 #endif
@@ -468,7 +519,7 @@ void Application::run()
 
 		timer2.reset();
 		// run the message pump
-		Ogre::WindowEventUtilities::messagePump();
+		OgreBites::WindowEventUtilities::messagePump();
 
 		t =timer2.getMicroseconds ()/1000.0;
 		time[2] += t;
@@ -870,7 +921,9 @@ bool Application::initOgre()
 #endif // DONT_USE_SHADOWS
 
 	// Register as a Window listener
-	Ogre::WindowEventUtilities::addWindowEventListener (m_window, this);
+	// Since Ogre 1.10, OgreBites only pumps messages for windows registered with it.
+	OgreBites::WindowEventUtilities::_addRenderWindow (m_window);
+	OgreBites::WindowEventUtilities::addWindowEventListener (m_window, this);
 
 	Ogre::LogManager::getSingleton ().createLog (SumwarsHelper::userPath () + "/BenchLog.log");
 	return true;
@@ -890,7 +943,7 @@ bool Application::configureOgre()
 	Ogre::LogManager::getSingleton().setLogDetail(Ogre::LL_NORMAL);
 	
 	// Restore config if ogre.cfg is show, otherwise show the config dialog
-	if(!(m_ogre_root->restoreConfig() || m_ogre_root->showConfigDialog()))
+	if(!(m_ogre_root->restoreConfig() || m_ogre_root->showConfigDialog(OgreBites::getNativeConfigDialog())))
 	{
 		delete m_ogre_root;
 		m_ogre_root = 0;
@@ -946,6 +999,7 @@ bool Application::setupResources()
 #endif
 
 	// Gruppen initialisieren
+	Ogre::ScriptCompilerManager::getSingleton().setListener(&s_particleTemplateGroupListener);
 	Ogre::ResourceGroupManager::getSingleton().initialiseResourceGroup("General");
 	Ogre::ResourceGroupManager::getSingleton().initialiseResourceGroup("Particles");
 	Ogre::ResourceGroupManager::getSingleton().initialiseResourceGroup("Savegame");
@@ -1163,6 +1217,10 @@ bool Application::frameStarted (const Ogre::FrameEvent& evt)
 	// this texture scaled to its own size, so that the whole game view is scaled.
 	m_game_render_target->update ();
 	CEGUI::System::getSingleton ().renderAllGUIContexts ();
+
+	// CEGUI leaves the scissor test enabled, with its last clipping rectangle. Ogre 1.9 reset
+	// the scissor box for every viewport, Ogre 1.12 does not, so the window would be clipped.
+	m_ogre_root->getRenderSystem ()->setScissorTest (false);
 
 	return true;
 }
@@ -1400,11 +1458,12 @@ void Application::applyVideoSettings (DisplayModes mode, const std::string& reso
 			if (m_window->isFullScreen ())
 			{
 				m_window->setFullscreen (false, desktopWidth, desktopHeight);
+				resizeRenderWindow (m_window, desktopWidth, desktopHeight);
 			}
 
 			if (!m_borderless_fullscreen)
 			{
-				m_window->resize (desktopWidth, desktopHeight);
+				resizeRenderWindow (m_window, desktopWidth, desktopHeight);
 
 				void* xDisplay = 0;
 				unsigned long xWindow = 0;
@@ -1432,10 +1491,7 @@ void Application::applyVideoSettings (DisplayModes mode, const std::string& reso
 		{
 			m_window->setFullscreen (false, width, height);
 		}
-		else
-		{
-			m_window->resize (width, height);
-		}
+		resizeRenderWindow (m_window, width, height);
 	}
 #elif OGRE_PLATFORM == OGRE_PLATFORM_WIN32
 	if (mode == FULLSCREEN_EX)
@@ -1639,7 +1695,7 @@ bool Application::loadResources(int datagroups)
 					file = it->filename;
 					DEBUGX("loading script file %s",file.c_str());
 					Ogre::DataStreamPtr filehandle;
-					filehandle = Ogre::ResourceGroupManager::getSingleton().openResource(file);
+					filehandle = Ogre::ResourceGroupManager::getSingleton().openResource(file, "Particles");
 					Ogre::ParticleSystemManager::getSingleton().parseScript(filehandle,"Particles" ); 
 					updateStartScreen(0.36);
 				}
@@ -1952,7 +2008,7 @@ void Application::updateStartScreen(float percent)
 	m_main_window->setRessourceLoadingBar(percent);
 	CEGUIUtility::injectTimePulse (m_timer.getTime()/1000.0);
 
-	Ogre::WindowEventUtilities::messagePump();
+	OgreBites::WindowEventUtilities::messagePump();
 
 	m_ogre_root->renderOneFrame();
 	//MusicManager::instance().update();

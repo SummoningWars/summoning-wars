@@ -17,6 +17,7 @@
 #include <OgreRoot.h>
 #include <OgreRenderTarget.h>
 #include <OgreRenderWindow.h>
+#include <OgreLogManager.h>
 
 #include "eventsystem.h"
 #include "region.h"

@@ -155,7 +155,8 @@ bool SumwarsHelper::init()
         "Plugin=RenderSystem_Direct3D9" SUMWARS_DEBUG_POSTFIX "\n"
 #endif
         "Plugin=Plugin_ParticleFX" SUMWARS_DEBUG_POSTFIX "\n"
-        "Plugin=Plugin_OctreeSceneManager" SUMWARS_DEBUG_POSTFIX "\n";
+        "Plugin=Plugin_OctreeSceneManager" SUMWARS_DEBUG_POSTFIX "\n"
+        "Plugin=Codec_STBI" SUMWARS_DEBUG_POSTFIX "\n";
 
 #include "default_resources.cfg.inc"
 
@@ -202,7 +203,30 @@ bool SumwarsHelper::init()
         }
     }
 
-    if (!PHYSFS_exists(pluginsCfgUser.c_str()))
+    // A plugins file written for Ogre 1.9 or older names a plugin folder that no longer
+    // exists, and lacks the image codec that Ogre 1.12 needs: write it again.
+    bool pluginsCfgOutdated = false;
+    if (PHYSFS_exists(pluginsCfgUser.c_str()))
+    {
+        PHYSFS_file* pluginsFile = PHYSFS_openRead(pluginsCfgUser.c_str());
+        if (pluginsFile != NULL)
+        {
+            std::string content;
+            char buffer[1024];
+            PHYSFS_sint64 count;
+            while ((count = PHYSFS_read(pluginsFile, buffer, 1, sizeof(buffer))) > 0)
+                content.append(buffer, (size_t) count);
+            PHYSFS_close(pluginsFile);
+            if (content.find("Codec_STBI") == std::string::npos)
+            {
+                printf("Replacing '%s%s', which was written for an older version of Ogre\n",
+                       PHYSFS_getWriteDir(), pluginsCfgUser.c_str());
+                pluginsCfgOutdated = true;
+            }
+        }
+    }
+
+    if (pluginsCfgOutdated || !PHYSFS_exists(pluginsCfgUser.c_str()))
     {
         PHYSFS_file* pluginsFile = PHYSFS_openWrite(pluginsCfgUser.c_str());
         int count = PHYSFS_write(pluginsFile,
@@ -387,6 +411,20 @@ void SumwarsHelper::setWindowFullscreen (void* xDisplay, unsigned long xWindow, 
 	ev.xclient.data.l[2] = 0;
 	ev.xclient.data.l[3] = 1; // source indication: application
 	XSendEvent (dpy, DefaultRootWindow (dpy), False, SubstructureRedirectMask | SubstructureNotifyMask, &ev);
+	XFlush (dpy);
+#endif
+}
+
+void SumwarsHelper::resizeWindow (void* xDisplay, unsigned long xWindow, unsigned int width, unsigned int height)
+{
+#if defined (__unix__) && !defined (__APPLE__)
+	Display* dpy = static_cast<Display*> (xDisplay);
+	if (dpy == 0 || xWindow == 0 || width == 0 || height == 0)
+	{
+		return;
+	}
+
+	XResizeWindow (dpy, xWindow, width, height);
 	XFlush (dpy);
 #endif
 }

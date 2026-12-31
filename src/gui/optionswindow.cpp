@@ -905,7 +905,7 @@ bool OptionsWindow::onButtonOkClicked (const CEGUI::EventArgs& evt)
 			}
 			catch (Ogre::Exception& e)
 			{
-				if (e.getNumber () == Ogre::Exception::ERR_FILE_NOT_FOUND)
+				if (dynamic_cast<Ogre::FileNotFoundException*> (&e) != 0)
 				{
 					SW_DEBUG ("Could not find OGRE config file");
 					return false;

@@ -67,7 +67,7 @@
  */
 
 class Application
-    : public Ogre::WindowEventListener, public Ogre::RenderSystem::Listener, public Ogre::FrameListener
+    : public OgreBites::WindowEventListener, public Ogre::RenderSystem::Listener, public Ogre::FrameListener
 
 {
 

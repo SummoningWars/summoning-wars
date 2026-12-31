@@ -153,6 +153,13 @@ public:
 	static void setWindowFullscreen (void* xDisplay, unsigned long xWindow, bool fullscreen);
 
 	/**
+	 * \brief Resizes an X11 window (no-op on other platforms).
+	 * \param xDisplay The X11 Display* (as void* to keep Xlib out of this header).
+	 * \param xWindow The X11 Window id.
+	 */
+	static void resizeWindow (void* xDisplay, unsigned long xWindow, unsigned int width, unsigned int height);
+
+	/**
 	 * \brief Gets the size of the X11 desktop (the logical size, which differs from the current
 	 * RandR video mode when the desktop is scaled). Returns false if it cannot be determined.
 	 */

@@ -230,13 +230,14 @@ void SavegameList::update()
 			std::string texName = filename.erase(filename.length() - 4, filename.length());
 			Ogre::TextureManager *tmgr = Ogre::TextureManager::getSingletonPtr();
 
-			int pos = texName.find_last_of("\\");
-			if (texName.find_last_of("/") > (size_t)pos)
+			// Strip the folder: Ogre 1.12 does not find resources by absolute path.
+			size_t pos = texName.find_last_of("/\\");
+			if (pos != std::string::npos)
 			{
-				pos = texName.find_last_of("/");
+				texName.erase(0, pos+1);
 			}
 
-			std::string nameNoPath = texName.erase(0, pos+1).append(".png");
+			std::string nameNoPath = texName.append(".png");
 			CEGUI::String imagesetName = (CEGUI::utf8*) (texName + "SaveItemRootAvatarImageset").c_str();
 			
 			CEGUI::String imageName = CEGUIUtility::getImageNameWithSkin (imagesetName.c_str(), s.str ().append("MainMenuAvatarImg"));

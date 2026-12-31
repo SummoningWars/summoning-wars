@@ -14,6 +14,7 @@
  */
 
 #include "graphicobject.h"
+#include "OgreSkeletonInstance.h"
 #include "graphicmanager.h"
 #include "random.h"
 
@@ -75,7 +76,7 @@ GraphicObject::~GraphicObject()
 	{
 		removeMovableObject(m_dependencies.begin()->first);
 	}
-	m_top_node->getCreator()->destroySceneNode(m_top_node->getName());
+	m_top_node->getCreator()->destroySceneNode(m_top_node);
 }
 
 void GraphicObject::invalidateRenderInfo()
@@ -483,7 +484,7 @@ void GraphicObject::removeMovableObject(std::string name)
 			GraphicManager::destroyMovableObject(obj);
 		}
 		
-		snode->getCreator()->destroySceneNode(snode->getName());
+		snode->getCreator()->destroySceneNode(snode);
 		std::map<std::string, AttachedMovableObject>::iterator it;
 		it = m_attached_objects.find(name);
 		
@@ -496,7 +497,7 @@ void GraphicObject::removeMovableObject(std::string name)
 		
 		if (it->second.m_tag_trackpoint != 0)
 		{
-			it->second.m_tag_trackpoint->getCreator()->destroySceneNode(it->second.m_tag_trackpoint->getName());
+			it->second.m_tag_trackpoint->getCreator()->destroySceneNode(it->second.m_tag_trackpoint);
 		}
 		
 		if (it != m_attached_objects.end())
@@ -533,7 +534,7 @@ void GraphicObject::removeMovableObject(std::string name)
 			
 			if (jt->second.m_tag_trackpoint != 0)
 			{
-				jt->second.m_tag_trackpoint->getCreator()->destroySceneNode(jt->second.m_tag_trackpoint->getName());
+				jt->second.m_tag_trackpoint->getCreator()->destroySceneNode(jt->second.m_tag_trackpoint);
 			}
 			
 			m_subobjects.erase(jt);

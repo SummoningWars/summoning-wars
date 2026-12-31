@@ -28,14 +28,14 @@ If you're addition is denied we will try out best to give you a reason behind ou
 ## General Instructions
 Following libraries are required to build Summoning Wars:
 
-* OGRE >= 1.7.3
+* OGRE 1.12, with OgreBites
 * OIS
 * CEGUI >= 0.7.5
 * freealut, openal
 * lua5.1
 * ogg, vorbis, vorbisfile
 * physfs
-* boost components: filesystem system date_time chrono thread)
+* boost components: filesystem date_time chrono thread
 
 If you are lucky, all libs may be installed via package manager (apt-get, yum, emerge, pacman, ...).
 Have a look at the "OS dependant install" section below.
